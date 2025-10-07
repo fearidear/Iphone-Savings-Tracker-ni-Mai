@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPhone 15 Savings Tracker</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary: #FFB6C1; /* Light Pink (Action/Focus) */
+            --secondary: #483D8B; /* Darker Lavender (Text) */
+            --success: #98FB98; /* Pale Green/Mint (Saved) */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FFF0F5; /* Lavender Blush */
+        }
+        .tracker-card {
+            background-color: white;
+            box-shadow: 0 8px 20px rgba(255, 182, 193, 0.4); /* Pinker, softer shadow */
+            border-radius: 1.5rem; /* More rounded */
+            transition: all 0.3s ease;
+        }
+        .progress-bar-fill {
+            transition: width 0.5s ease-in-out;
+            background-color: var(--primary);
+        }
+        .day-cell {
+            background-color: #fce4ec; /* Very light pink/cream */
+            border-radius: 0.75rem; /* Cute rounded corners */
+            transition: background-color 0.2s;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            height: 5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 0.5rem;
+        }
+        .day-cell:hover {
+            background-color: #f8bbd0; /* Slightly darker pink on hover */
+        }
+        .working-day {
+            border: 3px solid var(--primary); /* Thicker, pink border */
+        }
+        .saved {
+            background-color: var(--success) !important;
+            color: var(--secondary); /* Dark text on light green */
+            border: 3px solid var(--success) !important;
+            font-weight: 700;
+        }
+        .day-number {
+            font-weight: 800;
+            color: #483D8B; /* Dark lavender number */
+        }
+        .day-earning {
+            font-size: 0.75rem;
+            color: #888;
+        }
+        .saved .day-earning {
+            color: var(--secondary);
+            font-weight: 600;
+        }
+        .sunday {
+            background-color: #ffe0f0; /* Softer red for Sundays */
+            color: #d81b60;
+            opacity: 0.9;
+            border: none;
+            pointer-events: none; /* Sundays are off limits */
+        }
+        .expense-day {
+            background-color: #ffcccb !important; /* Soft coral/peach */
+            border: 3px solid #ff4d6d !important; /* Brighter red border */
+            color: var(--secondary);
+            font-weight: 700;
+        }
+        /* Kawaii Button Style */
+        .button-kawaii {
+            border-radius: 1.5rem;
+            transition: transform 0.1s ease-in-out, box-shadow 0.1s ease-in-out;
+            box-shadow: 0 6px 0 var(--secondary); /* 3D-like shadow */
+            font-weight: 900;
+        }
+        .button-kawaii:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 var(--secondary);
+        }
+        .button-kawaii:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 var(--secondary);
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div id="app" class="max-w-4xl mx-auto">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-1">🌸 My iPhone Savings Adventure! 🌸</h1>
+            <p class="text-xl text-gray-500">Hit **November 5th** to secure the **0% Interest** deal!</p>
+        </div>
+
+        <!-- Progress Dashboard -->
+        <div class="grid md:grid-cols-3 gap-6 mb-8">
+            <div class="tracker-card p-4 text-center border-b-4 border-yellow-500">
+                <p class="text-sm font-medium text-gray-500">Total Phone Cost</p>
+                <p class="text-2xl font-bold text-gray-900">₱37,562</p>
+                <p class="text-xs text-gray-400 mt-1">($650 USD equivalent)</p>
+            </div>
+             <div class="tracker-card p-4 text-center border-b-4 border-blue-500">
+                <p class="text-sm font-medium text-gray-500">Cash Needed By Nov 5</p>
+                <p id="targetAmountDisplay" class="text-2xl font-bold text-gray-900">₱28,577</p>
+                 <p class="text-xs text-gray-400 mt-1">(Less SPayLater Limit)</p>
+            </div>
+            <div class="tracker-card p-4 text-center border-b-4 border-primary">
+                <p class="text-sm font-medium text-gray-500">Days of Dedication Left</p>
+                <p id="daysToGo" class="text-3xl font-extrabold" style="color: var(--primary);">--</p>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="tracker-card p-6 mb-8">
+            <div class="flex justify-between items-center mb-2">
+                <p class="text-lg font-semibold" style="color: var(--secondary);">💖 Current Happy Fund</p>
+                <p id="currentSavingsDisplay" class="text-2xl font-extrabold" style="color: var(--secondary);">₱12,000.00</p>
+            </div>
+            <div class="w-full bg-pink-100 rounded-full h-3">
+                <div id="progressBar" class="progress-bar-fill h-3 rounded-full" style="width: 0%"></div>
+            </div>
+            <p id="progressPercent" class="text-right text-sm font-medium mt-1 text-gray-500">0%</p>
+        </div>
+
+        <!-- Calendar Display -->
+        <div class="tracker-card p-4 sm:p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Calendar of Progress 🗓️</h2>
+            <div id="calendar" class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-sm">
+                <div class="py-2 font-bold text-red-600">Sun</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Mon</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Tue</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Wed</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Thu</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Fri</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Sat</div>
+                <!-- Cells will be inserted here by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Message Box -->
+        <div id="messageBox" class="mt-6 p-4 text-center rounded-2xl border-2 border-dashed border-pink-300 bg-white">
+            <p class="text-lg font-medium text-gray-600">Starting **October 8th**, click a day to log your ₱700 savings!</p>
+        </div>
+
+        <!-- Gemini Boost Section -->
+        <div class="tracker-card p-6 mt-8 border-t-4 border-purple-300">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                ✨ Gemini Boost: Overcome Weakness
+            </h2>
+            <div class="grid md:grid-cols-2 gap-4">
+                <!-- Motivation Coach -->
+                <div class="p-4 bg-purple-50 rounded-2xl">
+                    <button onclick="generateMotivation()" id="motivationBtn" class="w-full bg-purple-400 hover:bg-purple-500 text-white font-bold py-3 px-4 button-kawaii shadow-purple-600/50">
+                        ✨ Get My Motivation Message
+                    </button>
+                    <div id="motivationOutput" class="mt-3 text-sm text-gray-700 italic min-h-[30px]">
+                        Click the button for a boost!
+                    </div>
+                </div>
+
+                <!-- Financial Tip -->
+                <div class="p-4 bg-yellow-50 rounded-2xl">
+                    <button onclick="getFinancialTip()" id="tipBtn" class="w-full bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-3 px-4 button-kawaii shadow-yellow-600/50">
+                        💡 Get a Practical PHP Saving Tip
+                    </button>
+                    <div id="tipOutput" class="mt-3 text-sm text-gray-700 min-h-[30px]">
+                        Click the button for real-world advice.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Core Variables and Constants ---
+        const INITIAL_CASH = 12000.00; // PHP 12,000.00
+        const DAILY_SAVING_RATE = 700.00; // PHP 700.00
+        const TARGET_AMOUNT = 28577.00; // PHP 28,577.00 (Cash required for down payment)
+        const EXPENSE_DAY = '2025-10-25'; // October 25th trip
+        const EXPENSE_AMOUNT = 1000.00; // PHP 1,000.00
+        const FINAL_DATE = new Date('2025-11-05T00:00:00'); // Target completion date
+
+        let currentSavings = INITIAL_CASH;
+        const savedDays = new Set(JSON.parse(localStorage.getItem('savedDays') || '[]'));
+
+        // --- DOM Elements ---
+        const calendarEl = document.getElementById('calendar');
+        const currentSavingsDisplayEl = document.getElementById('currentSavingsDisplay');
+        const progressBarEl = document.getElementById('progressBar');
+        const progressPercentEl = document.getElementById('progressPercent');
+        const daysToGoEl = document.getElementById('daysToGo');
+        const messageBoxEl = document.getElementById('messageBox');
+
+        // Gemini DOM elements
+        const motivationBtn = document.getElementById('motivationBtn');
+        const motivationOutput = document.getElementById('motivationOutput');
+        const tipBtn = document.getElementById('tipBtn');
+        const tipOutput = document.getElementById('tipOutput');
+
+        // --- Utility Functions ---
+
+        /**
+         * Safely fetches data from localStorage or returns a default value.
+         * Used to persist savings status across sessions.
+         */
+        function getSavedDays() {
+            try {
+                const storedDays = JSON.parse(localStorage.getItem('savedDays'));
+                return Array.isArray(storedDays) ? new Set(storedDays) : new Set();
+            } catch (e) {
+                console.error("Error parsing savedDays from localStorage:", e);
+                return new Set();
+            }
+        }
+
+        /**
+         * Calculates the current savings based on initial cash and logged days.
+         * MODIFIED: Handles EXPENSE_DAY (Oct 25th) as a direct -1000 PHP deduction, 
+         * without the standard +700 PHP earning.
+         */
+        function calculateSavings() {
+            let totalSaved = INITIAL_CASH;
+            let totalEarned = 0;
+            const sortedSavedDays = Array.from(savedDays).sort();
+            
+            for (const dateString of sortedSavedDays) {
+                const date = new Date(dateString + 'T00:00:00');
+                
+                if (dateString === EXPENSE_DAY) {
+                    // If Oct 25th is logged as "done" (i.e., the trip happened), 
+                    // only apply the withdrawal (expense). Do not add the daily saving.
+                    totalEarned -= EXPENSE_AMOUNT; // -1000
+                } else if (date.getDay() !== 0) { // 0 is Sunday
+                    // For all other days (Mon-Sat, not expense day), add the daily rate.
+                    totalEarned += DAILY_SAVING_RATE; // +700
+                }
+            }
+
+            return INITIAL_CASH + totalEarned;
+        }
+
+        /**
+         * Toggles the saving status for a specific working day.
+         * MODIFIED: Updated messaging for EXPENSE_DAY.
+         */
+        function toggleSaveDay(dateString, cell) {
+            const date = new Date(dateString + 'T00:00:00');
+            const dayOfWeek = date.getDay(); // 0 is Sunday, 6 is Saturday
+            let message;
+
+            // Safety check: Only Mon-Sat working days can be saved/logged
+            if (dayOfWeek === 0) return;
+
+            if (savedDays.has(dateString)) {
+                // REMOVING 'saved' status
+                savedDays.delete(dateString);
+                cell.classList.remove('saved');
+                
+                if (dateString === EXPENSE_DAY) {
+                    message = `<p class="text-lg font-medium text-gray-600">Expense withdrawal for **${dateString}** cancelled. Balance restored.</p>`;
+                } else {
+                    message = `<p class="text-lg font-medium text-gray-600">Savings for **${dateString}** removed. Let's get back on track!</p>`;
+                }
+
+            } else {
+                // ADDING 'saved' status
+                savedDays.add(dateString);
+                cell.classList.add('saved');
+
+                if (dateString === EXPENSE_DAY) {
+                    message = `<p class="text-lg font-medium text-red-700 font-bold">🎈 Trip Expense logged for **${dateString}**. Don't worry, ₱1,000 withdrawn from the fund!</p>`;
+                } else {
+                    message = `<p class="text-lg font-medium text-gray-700 font-bold">🎉 YAY! ₱700 saved on **${dateString}**! You're one step closer to your new iPhone! 💖</p>`;
+                }
+            }
+
+            // Update persistent storage and display
+            localStorage.setItem('savedDays', JSON.stringify(Array.from(savedDays)));
+            updateDisplay();
+            messageBoxEl.innerHTML = message;
+            renderCalendar(); // Re-render to update the cell text immediately
+        }
+
+        /**
+         * Renders the calendar grid for October and November 2025.
+         */
+        function renderCalendar() {
+            calendarEl.innerHTML = `
+                <div class="py-2 font-bold text-red-600">Sun</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Mon</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Tue</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Wed</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Thu</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Fri</div>
+                <div class="py-2 font-bold" style="color: var(--secondary);">Sat</div>
+            `;
+
+            // Define today's date string for comparison (Normalized to start of day)
+            // The active savings period starts on Oct 8th, making all days before Oct 8th (including Oct 7th) missed days.
+            const simulatedToday = new Date('2025-10-08T00:00:00'); 
+            const todayString = simulatedToday.toISOString().split('T')[0];
+
+            let currentDate = new Date('2025-10-01T00:00:00'); // Start from Oct 1st to render full calendar view
+
+            // Add leading empty cells for October 1st (which is a Wednesday)
+            for (let i = 0; i < currentDate.getDay(); i++) {
+                calendarEl.insertAdjacentHTML('beforeend', '<div class="day-cell bg-gray-100 opacity-50 pointer-events-none"></div>');
+            }
+            
+            // Loop through all days from Oct 1st to Nov 5th
+            while (currentDate <= FINAL_DATE) {
+                const dateString = currentDate.toISOString().split('T')[0];
+                const day = currentDate.getDate();
+                const dayOfWeek = currentDate.getDay(); // 0=Sun, 6=Sat
+
+                // Days before Oct 8th are now considered past days
+                const isPastDay = dateString < todayString;
+
+                let classes = 'day-cell';
+                let earningsText = dayOfWeek === 0 ? 'DAY OFF 😴' : `+₱${DAILY_SAVING_RATE}`;
+                let tooltip = dayOfWeek === 0 ? 'Sunday (Day Off)' : 'Click to log savings';
+                let canClick = true;
+
+                if (dayOfWeek === 0) {
+                    classes += ' sunday';
+                    canClick = false;
+                } else if (isPastDay) {
+                    // Past working day before the starting date (Oct 8th)
+                    classes += ' bg-gray-300 opacity-60 pointer-events-none';
+                    earningsText = 'MISSED 😞';
+                    tooltip = 'Past day (Savings period starts Oct 8)';
+                    canClick = false;
+                } else {
+                    classes += ' working-day'; // Future or current day that can be saved (Oct 8th and onward)
+                }
+
+                if (dateString === EXPENSE_DAY) {
+                    // Expense day styling and label change
+                    classes += ' expense-day';
+                    earningsText = `TRIP -₱${EXPENSE_AMOUNT} 💸`;
+                    tooltip = 'Oct 25th Trip! Log the ₱1,000 withdrawal.';
+                }
+
+                if (savedDays.has(dateString)) {
+                    classes += ' saved';
+                    // Custom text if it is the expense day and saved
+                    if (dateString === EXPENSE_DAY) {
+                         earningsText = `-₱1,000 LOGGED 🆗`;
+                    } else {
+                        earningsText = dayOfWeek === 0 ? 'DAY OFF' : 'SAVED! ✨';
+                    }
+                }
+
+                const monthLabel = currentDate.getMonth() === 9 ? 'Oct' : 'Nov';
+
+                const cellHTML = `
+                    <div class="${classes} flex flex-col justify-between p-2 text-xs relative" data-date="${dateString}" title="${tooltip}">
+                        <span class="day-number text-right text-base">${day}</span>
+                        <span class="text-left font-semibold" style="color: ${savedDays.has(dateString) ? 'var(--secondary)' : '#888'};">${monthLabel}</span>
+                        <span class="day-earning text-center font-bold mt-1">${earningsText}</span>
+                    </div>
+                `;
+                calendarEl.insertAdjacentHTML('beforeend', cellHTML);
+
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            // Add event listeners after rendering
+            document.querySelectorAll('.working-day').forEach(cell => {
+                // Attach click handler only to active working days
+                cell.addEventListener('click', () => {
+                    const dateString = cell.getAttribute('data-date');
+                    toggleSaveDay(dateString, cell);
+                });
+            });
+        }
+
+        /**
+         * Updates all display elements (progress bar, savings total, etc.)
+         */
+        function updateDisplay() {
+            currentSavings = calculateSavings();
+            const progress = (currentSavings / TARGET_AMOUNT) * 100;
+
+            // Update savings amount
+            currentSavingsDisplayEl.textContent = `₱${currentSavings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+            // Update progress bar
+            progressBarEl.style.width = `${Math.min(100, progress)}%`;
+            progressPercentEl.textContent = `${Math.min(100, progress).toFixed(1)}%`;
+
+            // Update Days to Go
+            const today = new Date();
+            const timeDiff = FINAL_DATE.getTime() - today.getTime();
+            const daysLeft = Math.ceil(timeDiff / (1000 * 3600 * 24));
+            daysToGoEl.textContent = Math.max(0, daysLeft);
+            
+            // Check for goal completion
+            if (currentSavings >= TARGET_AMOUNT) {
+                messageBoxEl.innerHTML = `
+                    <p class="text-2xl font-extrabold" style="color: var(--success);">GOAL ACHIEVED! 🏆</p>
+                    <p class="text-lg font-medium text-gray-700">Time to buy your iPhone 15 and enjoy that 0% interest deal!</p>
+                `;
+                daysToGoEl.textContent = 'DONE! ✨';
+                daysToGoEl.style.color = 'var(--success)';
+                progressBarEl.style.backgroundColor = 'var(--success)';
+            } else {
+                 daysToGoEl.style.color = 'var(--primary)';
+                 progressBarEl.style.backgroundColor = 'var(--primary)';
+            }
+        }
+
+        // --- Gemini API Functions ---
+
+        /**
+         * Helper function to call the Gemini API with exponential backoff.
+         */
+        async function callGeminiAp
